@@ -19,4 +19,9 @@ public class KafkaConfig {
 
         return TopicBuilder.name(topic).partitions(1).replicas(1).build();
     }
+
+    @Bean
+    public NewTopic gatewayRequestTopic(@Value("${gateway.analytics.topic}") String topic) {
+        return TopicBuilder.name(topic).partitions(1).replicas(1).build();
+    }
 }

@@ -1,0 +1,35 @@
+{
+  "info": {
+    "name": "Pradeep GateKeeper",
+    "description": "Set local passwords and tenant details as private Postman variables. Never export tokens or credentials.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "managementUrl", "value": "http://localhost:8081" },
+    { "key": "gatewayUrl", "value": "http://localhost:8080" },
+    { "key": "platformUsername", "value": "platform-admin" },
+    { "key": "platformPassword", "value": "" },
+    { "key": "tenantUsername", "value": "" },
+    { "key": "tenantPassword", "value": "" },
+    { "key": "tenantSlug", "value": "acme" },
+    { "key": "organizationId", "value": "" },
+    { "key": "routeId", "value": "" },
+    { "key": "platformToken", "value": "" },
+    { "key": "tenantToken", "value": "" }
+  ],
+  "item": [
+    { "name": "Management health", "request": { "method": "GET", "url": "{{managementUrl}}/health" } },
+    { "name": "Platform login", "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('platformToken', pm.response.json().token);"] } }], "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"username\":\"{{platformUsername}}\",\"password\":\"{{platformPassword}}\"}" }, "url": "{{managementUrl}}/api/auth/login" } },
+    { "name": "List organizations", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{platformToken}}" }], "url": "{{managementUrl}}/api/platform/organizations" } },
+    { "name": "Create organization", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{platformToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Acme\",\"slug\":\"{{tenantSlug}}\"}" }, "url": "{{managementUrl}}/api/platform/organizations" } },
+    { "name": "Activate organization", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{platformToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"status\":\"ACTIVE\"}" }, "url": "{{managementUrl}}/api/platform/organizations/{{organizationId}}/status" } },
+    { "name": "Create tenant administrator", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{platformToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"username\":\"{{tenantUsername}}\",\"password\":\"{{tenantPassword}}\",\"enabled\":true}" }, "url": "{{managementUrl}}/api/platform/organizations/{{organizationId}}/tenant-admin" } },
+    { "name": "Tenant login", "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('tenantToken', pm.response.json().token);"] } }], "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"username\":\"{{tenantUsername}}\",\"password\":\"{{tenantPassword}}\"}" }, "url": "{{managementUrl}}/api/auth/login" } },
+    { "name": "Create demo route", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{tenantToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"routeId\":\"demo\",\"name\":\"Demo\",\"pathPattern\":\"/{{tenantSlug}}/demo/**\",\"targetBaseUrl\":\"http://127.0.0.1:8090\",\"targetPathPrefix\":\"/\",\"responseTimeoutMs\":2000,\"active\":true,\"idempotencyEnabled\":false,\"allowedMethods\":[\"GET\",\"POST\"],\"headerRules\":[]}" }, "url": "{{managementUrl}}/api/tenant/routes" } },
+    { "name": "List tenant routes", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tenantToken}}" }], "url": "{{managementUrl}}/api/tenant/routes" } },
+    { "name": "Gateway GET items", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tenantToken}}" }], "url": "{{gatewayUrl}}/{{tenantSlug}}/demo/items" } },
+    { "name": "Gateway POST item", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{tenantToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"example\":true}" }, "url": "{{gatewayUrl}}/{{tenantSlug}}/demo/items" } },
+    { "name": "Gateway delayed response", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tenantToken}}" }], "url": "{{gatewayUrl}}/{{tenantSlug}}/demo/delay?ms=3000" } },
+    { "name": "Gateway upstream error", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tenantToken}}" }], "url": "{{gatewayUrl}}/{{tenantSlug}}/demo/error" } }
+  ]
+}

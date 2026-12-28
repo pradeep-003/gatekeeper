@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+!.env.example
+.gatekeeper-run
+.gatekeeper-demo.json
+**/target
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+*.log

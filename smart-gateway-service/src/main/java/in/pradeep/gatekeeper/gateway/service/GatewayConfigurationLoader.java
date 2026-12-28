@@ -2,17 +2,19 @@ package in.pradeep.gatekeeper.gateway.service;
 
 import in.pradeep.gatekeeper.gateway.client.ManagementApiClient;
 import in.pradeep.gatekeeper.gateway.dto.GatewayRoute;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.time.Instant;
 
 @Component
 public class GatewayConfigurationLoader implements ApplicationRunner {
 
     private final ManagementApiClient managementApiClient;
+    private volatile List<GatewayRoute> routes = List.of();
+    private volatile Instant refreshedAt = Instant.EPOCH;
 
     public GatewayConfigurationLoader(ManagementApiClient managementApiClient) {
         this.managementApiClient = managementApiClient;
@@ -23,12 +25,16 @@ public class GatewayConfigurationLoader implements ApplicationRunner {
        refresh();
     }
 
-    public void refresh() {
-        List<GatewayRoute> routes = managementApiClient.fetchActiveRoutes();
+    public synchronized void refresh() {
+        List<GatewayRoute> fetched = managementApiClient.fetchActiveRoutes();
+        if (fetched == null) throw new IllegalStateException("Management returned no route snapshot");
+        routes = List.copyOf(fetched);
+        refreshedAt = Instant.now();
+    }
 
-        //demo
-        for(GatewayRoute route : routes) {
-            System.out.println("Route : " + route.getTargetPathPrefix());
-        }
+    /** Refresh periodically even if a Kafka notification is missed; stale data fails closed. */
+    public List<GatewayRoute> routes() {
+        if (refreshedAt.plusSeconds(15).isBefore(Instant.now())) refresh();
+        return routes;
     }
 }

@@ -1,0 +1,227 @@
+openapi: 3.0.3
+info:
+  title: Pradeep GateKeeper API
+  version: 0.0.1
+  description: Management control plane and tenant-authenticated gateway. Gateway forwarding requires an explicitly allowlisted literal IPv4 and port.
+servers:
+  - url: http://localhost:8081
+    description: Management service
+paths:
+  /health:
+    get:
+      summary: Management and database health
+      responses:
+        '200': { description: Check serviceStatus and dbStatus in the body }
+  /api/auth/login:
+    post:
+      summary: Obtain an HS256 JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string, format: password }
+      responses:
+        '200': { description: Bearer token, role and optional organizationId }
+        '401': { description: Invalid credentials }
+  /api/platform/organizations:
+    parameters: []
+    get:
+      summary: List organizations (PLATFORM_ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Organization list }, '403': { description: Insufficient role } }
+    post:
+      summary: Create an organization (PLATFORM_ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Organization' }
+      responses: { '201': { description: Created in PENDING state } }
+  /api/platform/organizations/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Get organization
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Organization } }
+    put:
+      summary: Update organization
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Organization' }
+      responses: { '200': { description: Updated organization } }
+    delete:
+      summary: Soft-delete organization
+      security: [{ bearerAuth: [] }]
+      responses: { '204': { description: Soft-deleted } }
+  /api/platform/organizations/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      summary: Set PENDING, ACTIVE or SUSPENDED status
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties: { status: { type: string, enum: [PENDING, ACTIVE, SUSPENDED] } }
+      responses: { '200': { description: Updated organization } }
+  /api/platform/organizations/{id}/tenant-admin:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Get tenant administrator
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Tenant administrator } }
+    post:
+      summary: Create tenant administrator
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/TenantAdmin' }
+      responses: { '201': { description: Created } }
+    put:
+      summary: Update tenant administrator
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/TenantAdmin' }
+      responses: { '200': { description: Updated } }
+    delete:
+      summary: Delete tenant administrator
+      security: [{ bearerAuth: [] }]
+      responses: { '204': { description: Deleted } }
+  /api/tenant/organization:
+    get:
+      summary: Read caller's organization (TENANT_ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Organization } }
+    put:
+      summary: Update caller's organization name
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } }
+      responses: { '200': { description: Updated } }
+  /api/tenant/routes:
+    get:
+      summary: List caller's routes
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Route list } }
+    post:
+      summary: Create route
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Route' }
+      responses: { '201': { description: Created } }
+  /api/tenant/routes/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Get owned route
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Route } }
+    put:
+      summary: Update owned route; routeId cannot change
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Route' }
+      responses: { '200': { description: Updated } }
+    delete:
+      summary: Delete owned route, retaining version history
+      security: [{ bearerAuth: [] }]
+      responses: { '204': { description: Deleted } }
+  /api/tenant/routes/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      summary: Enable or disable route
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } }
+      responses: { '200': { description: Updated } }
+  /api/tenant/route-versions/{routeId}:
+    parameters: [{ in: path, name: routeId, required: true, schema: { type: string } }]
+    get:
+      summary: List route configuration versions
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Version list } }
+  /api/tenant/audit-records:
+    get:
+      summary: List tenant audit records
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Audit records } }
+  /api/gateway/routes:
+    get:
+      summary: List active routes for the gateway service role
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Active route snapshot } }
+  /api/analytics/overview:
+    servers: [{ url: 'http://localhost:8082', description: Analytics service }]
+    get:
+      summary: Tenant-scoped traffic totals, success/errors, average and P95 latency, status, route and daily distributions
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: from, required: false, schema: { type: string, format: date-time }, description: Inclusive UTC start; defaults to seven days before end. }
+        - { in: query, name: to, required: false, schema: { type: string, format: date-time }, description: Exclusive UTC end; defaults to now. Maximum range is 90 days. }
+        - { in: query, name: routeId, required: false, schema: { type: string, maxLength: 100 } }
+      responses: { '200': { description: Aggregated metadata for the JWT tenant }, '400': { description: Invalid range }, '401': { description: Invalid JWT }, '403': { description: Tenant role or identity required } }
+  /api/analytics/recent:
+    servers: [{ url: 'http://localhost:8082', description: Analytics service }]
+    get:
+      summary: Most recent 100 tenant request metadata records
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: from, required: false, schema: { type: string, format: date-time } }
+        - { in: query, name: to, required: false, schema: { type: string, format: date-time } }
+        - { in: query, name: routeId, required: false, schema: { type: string, maxLength: 100 } }
+      responses: { '200': { description: Metadata only; no headers or request payloads }, '401': { description: Invalid JWT }, '403': { description: Tenant role or identity required } }
+  /{tenantSlug}/{remainingPath}:
+    servers: [{ url: 'http://localhost:8080', description: Gateway service }]
+    parameters:
+      - { in: path, name: tenantSlug, required: true, schema: { type: string } }
+      - { in: path, name: remainingPath, required: true, schema: { type: string }, description: May contain additional path segments. }
+    get:
+      summary: Forward a configured tenant route
+      description: Requires TENANT_ADMIN JWT for the route's organization. Encoded paths are rejected. Upstream authorization and cookies are not forwarded.
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Upstream response }, '401': { description: Missing or invalid token }, '404': { description: No active owned route }, '429': { description: Rate limit }, '502': { description: Invalid/unavailable upstream }, '503': { description: Dependency unavailable }, '504': { description: Upstream timeout } }
+    post:
+      summary: Forward a configured POST route
+      security: [{ bearerAuth: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+      responses: { '201': { description: Example upstream response }, '401': { description: Missing or invalid token }, '404': { description: No active owned route }, '429': { description: Rate limit } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+  requestBodies:
+    Organization:
+      required: true
+      content: { application/json: { schema: { type: object, required: [name, slug], properties: { name: { type: string }, slug: { type: string, example: acme } } } } }
+    TenantAdmin:
+      required: true
+      content: { application/json: { schema: { type: object, required: [username, password], properties: { username: { type: string }, password: { type: string, format: password }, enabled: { type: boolean } } } } }
+    Route:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [routeId, name, pathPattern, targetBaseUrl, targetPathPrefix, responseTimeoutMs, allowedMethods, headerRules]
+            properties:
+              routeId: { type: string, example: demo }
+              name: { type: string, example: Demo }
+              pathPattern: { type: string, example: '/acme/demo/**' }
+              targetBaseUrl: { type: string, example: 'http://127.0.0.1:8090' }
+              targetPathPrefix: { type: string, example: / }
+              requestsPerMinute: { type: integer, minimum: 1, nullable: true }
+              responseTimeoutMs: { type: integer, minimum: 1 }
+              idempotencyEnabled: { type: boolean, description: Stored but not implemented by the gateway. }
+              active: { type: boolean }
+              allowedMethods: { type: array, items: { type: string }, example: [GET, POST] }
+              headerRules:
+                type: array
+                items:
+                  type: object
+                  required: [direction, action, headerName]
+                  properties:
+                    direction: { type: string, enum: [REQUEST, RESPONSE] }
+                    action: { type: string, enum: [ADD, REMOVE] }
+                    headerName: { type: string }
+                    headerValue: { type: string, nullable: true }
