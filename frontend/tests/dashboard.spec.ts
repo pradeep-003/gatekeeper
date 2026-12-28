@@ -22,7 +22,7 @@ test('tenant navigates, sends a real request and sees analytics', async ({ page 
   await page.getByLabel('Configured route').selectOption({ label: 'Demo upstream · active' })
   await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.locator('.response-panel')).toContainText('200')
-  await expect(page.locator('.response-code')).toContainText('GateKeeper demo')
+  await expect(page.locator('.response-code')).toContainText('GateFlow demo')
   await page.getByRole('link', { name: 'Analytics', exact: true }).click()
   await expect.poll(async () => Number((await total.textContent() || '0').replaceAll(',', '')), { timeout: 45000 }).toBeGreaterThan(before)
   await expect(page.locator('.chart-area svg')).toBeVisible()

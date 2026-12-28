@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Pradeep GateKeeper API
+  title: GateFlow API
   version: 0.0.1
   description: Management control plane and tenant-authenticated gateway. Gateway forwarding requires an explicitly allowlisted literal IPv4 and port.
 servers:

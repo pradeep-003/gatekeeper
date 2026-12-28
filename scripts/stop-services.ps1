@@ -16,15 +16,19 @@ foreach ($name in @('frontend','smart-gateway-service','analytics-service','api-
             Write-Warning "PID $($saved.Id) no longer matches the recorded $name process; leaving it untouched and retaining $record."
             continue
         }
-        try { Stop-Process -Id $saved.Id -ErrorAction Stop }
-        catch {
-            Write-Warning "PowerShell could not stop the verified $name process; trying Windows taskkill."
-            & taskkill /PID $saved.Id
-            if ($LASTEXITCODE -ne 0) { throw "Could not stop verified project PID $($saved.Id); PID record retained." }
-        }
+        # Windows console processes may not accept a non-forced close request.
+        # Try the normal taskkill request first, then terminate only this verified PID if needed.
+        $previousPreference = $ErrorActionPreference
+        try { $ErrorActionPreference = 'Continue'; & taskkill.exe /PID $saved.Id *> $null }
+        finally { $ErrorActionPreference = $previousPreference }
         $deadline = (Get-Date).AddSeconds(10)
         while ((Get-Process -Id $saved.Id -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
-        if (Get-Process -Id $saved.Id -ErrorAction SilentlyContinue) { throw "Project PID $($saved.Id) did not exit; PID record retained." }
+        if (-not $process.HasExited) {
+            Write-Warning "$name did not exit after a normal close request; terminating the verified project process."
+            try { $process.Kill(); $process.WaitForExit(10000) | Out-Null }
+            catch { throw "Could not stop verified project PID $($saved.Id); PID record retained." }
+            if (-not $process.HasExited) { throw "Project PID $($saved.Id) did not exit; PID record retained." }
+        }
         Write-Host "Stopped $name (PID $($saved.Id))."
     } else { Write-Host "$name is already stopped." }
     Remove-Item -LiteralPath $record

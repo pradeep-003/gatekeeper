@@ -10,8 +10,10 @@ hs_err_pid*
 .env
 .env.*
 !.env.example
+!.env.production.example
 .gatekeeper-run/
 .gatekeeper-demo.json
+.gatekeeper-validation.json
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
@@ -33,4 +35,6 @@ frontend/playwright-report/
 .DS_Store
 Thumbs.db
 *.log
+__pycache__/
+*.pyc
 

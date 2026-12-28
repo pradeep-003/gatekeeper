@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/management/:path*", "destination": "https://api.example.invalid/management/:path*" },
+    { "source": "/gateway/:path*", "destination": "https://api.example.invalid/gateway/:path*" },
+    { "source": "/analytics/:path*", "destination": "https://api.example.invalid/analytics/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

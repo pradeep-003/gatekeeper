@@ -11,8 +11,8 @@
 	<groupId>in.pradeep.gatekeeper</groupId>
 	<artifactId>smart-gateway-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>Pradeep GateKeeper Smart Gateway Service</name>
-	<description>Pradeep's GateKeeper runtime gateway configuration service</description>
+	<name>GateFlow Smart Gateway Service</name>
+	<description>GateFlow runtime gateway configuration service</description>
 	<url/>
 	<licenses>
 		<license/>

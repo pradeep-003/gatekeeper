@@ -22,7 +22,7 @@ public class HealthService {
              }
         }
          catch(Exception e) {
-             System.out.println("MySQL Health check failed " + e.getMessage());
+             System.out.println("MySQL health check failed");
          }
          return databaseStatus;
     }

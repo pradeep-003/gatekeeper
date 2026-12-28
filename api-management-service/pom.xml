@@ -11,8 +11,8 @@
 	<groupId>in.pradeep.gatekeeper</groupId>
 	<artifactId>api-management-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>Pradeep GateKeeper API Management Service</name>
-	<description>Pradeep's GateKeeper control-plane service for users, routes, and gateway policies</description>
+	<name>GateFlow API Management Service</name>
+	<description>GateFlow control-plane service for users, routes, and gateway policies</description>
 	<url/>
 	<licenses>
 		<license/>

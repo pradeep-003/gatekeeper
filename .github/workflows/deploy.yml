@@ -1,0 +1,28 @@
+name: Manual deployment
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy an already staged and reviewed revision
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.GATEFLOW_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.GATEFLOW_SSH_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.GATEFLOW_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.GATEFLOW_DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9.-]+$ && "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ -n "$SSH_PRIVATE_KEY" && -n "$SSH_KNOWN_HOSTS" ]]
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/id_ed25519 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "cd /opt/gateflow && test \$(git rev-parse HEAD) = '$GITHUB_SHA' && bash deploy/deploy.sh"

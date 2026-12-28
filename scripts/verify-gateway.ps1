@@ -30,7 +30,8 @@ function Wait-Sync([string]$Route, [long]$Version) {
     $deadline = (Get-Date).AddSeconds(35)
     do {
         if (Test-Path -LiteralPath $gatewayLog) {
-            $lines = @(Select-String -LiteralPath $gatewayLog -SimpleMatch 'Gateway configuration updated' -ErrorAction SilentlyContinue | Where-Object { $_.Line.Contains('"routeId":"' + $Route + '"') -and $_.Line.Contains('"configurationVersion":' + $Version) })
+            $expected = 'Gateway configuration updated routeId=' + $Route + ' configurationVersion=' + $Version
+            $lines = @(Select-String -LiteralPath $gatewayLog -SimpleMatch $expected -ErrorAction SilentlyContinue | Where-Object { $_.Line -match ([regex]::Escape($expected) + '$') })
             if ($lines.Count -gt 0) { return }
         }
         Start-Sleep -Seconds 1

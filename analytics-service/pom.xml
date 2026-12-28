@@ -11,8 +11,8 @@
 	<groupId>in.pradeep.gatekeeper</groupId>
 	<artifactId>analytics-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>Pradeep GateKeeper Analytics Service</name>
-	<description>Pradeep's GateKeeper access-event storage and API usage analytics service</description>
+	<name>GateFlow Analytics Service</name>
+	<description>GateFlow access-event storage and API usage analytics service</description>
 	<url/>
 	<licenses>
 		<license/>

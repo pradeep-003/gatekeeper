@@ -1,9 +1,9 @@
 FROM maven:3.9.12-eclipse-temurin-21 AS build
 WORKDIR /build
 COPY analytics-service/pom.xml ./pom.xml
-RUN mvn -B -ntp dependency:go-offline
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -ntp -Dmaven.wagon.http.retryHandler.count=5 dependency:go-offline
 COPY analytics-service/src ./src
-RUN mvn -B -ntp package
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -ntp -Dmaven.wagon.http.retryHandler.count=5 package
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app

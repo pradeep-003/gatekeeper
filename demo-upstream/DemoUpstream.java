@@ -5,17 +5,18 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 
-/** Small loopback-only upstream for local gateway demonstrations. */
+/** Small upstream for local or explicitly isolated container demonstrations. */
 public class DemoUpstream {
     public static void main(String[] args) throws IOException {
         int port = Integer.parseInt(System.getenv().getOrDefault("GATEKEEPER_DEMO_PORT", "8090"));
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        String bindAddress = System.getenv().getOrDefault("GATEKEEPER_DEMO_BIND_ADDRESS", "127.0.0.1");
+        HttpServer server = HttpServer.create(new InetSocketAddress(bindAddress, port), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/health", exchange -> reply(exchange, 200, "{\"appStatus\":\"UP\"}"));
         server.createContext("/items", exchange -> {
             if ("GET".equals(exchange.getRequestMethod())) {
                 boolean transformed = "yes".equals(exchange.getRequestHeaders().getFirst("X-Gateway-Demo"));
-                reply(exchange, 200, "{\"items\":[{\"id\":1,\"name\":\"GateKeeper demo\"}],\"requestHeaderApplied\":" + transformed + "}");
+                reply(exchange, 200, "{\"items\":[{\"id\":1,\"name\":\"GateFlow demo\"}],\"requestHeaderApplied\":" + transformed + "}");
             } else if ("POST".equals(exchange.getRequestMethod())) {
                 int count = exchange.getRequestBody().readNBytes(1048577).length;
                 if (count > 1048576) reply(exchange, 413, "{\"error\":\"payload too large\"}");
@@ -32,7 +33,7 @@ public class DemoUpstream {
         });
         server.createContext("/error", exchange -> reply(exchange, 503, "{\"error\":\"simulated upstream failure\"}"));
         server.start();
-        System.out.println("Demo upstream listening on 127.0.0.1:" + port);
+        System.out.println("Demo upstream listening on " + bindAddress + ":" + port);
     }
 
     private static void reply(HttpExchange exchange, int status, String body) throws IOException {

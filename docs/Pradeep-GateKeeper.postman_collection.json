@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Pradeep GateKeeper",
+    "name": "GateFlow",
     "description": "Set local passwords and tenant details as private Postman variables. Never export tokens or credentials.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
